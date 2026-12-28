@@ -2,7 +2,7 @@
 // Rules this app keeps, from Roblox's third-party app post of 2026-12-11:
 // it never touches the Roblox process, files or logs, never sends input to the game, and never asks for a login.
 // The now playing mod asks Windows what is playing, screenshots are pictures of the screen, and play time is counted while Roblox is the window in front.
-// It only asks Roblox for public info: names and pictures of usernames you type in, and thumbnails of games you play.
+// It only asks Roblox for public info: names and pictures of usernames you type in, game search, and pictures of those games.
 // The overlay is a set of normal always-on-top windows.
 // To hide the mods while chat is open, it looks at a small patch of the screen: the chat button at the top left of the game.
 // Build against https://github.com/mono/reference-assemblies (v4.5), not the libraries that ship with mcs: those have methods Windows lacks.
@@ -347,7 +347,7 @@ class Friend
     public Image Picture;
     public string PictureFile { get { return Path.Combine(Path.GetDirectoryName(Store.File), "friend-" + Id + ".png"); } }
 
-    static string Text(string json, string key)
+    public static string Text(string json, string key)
     {
         var m = Regex.Match(json, "\"" + key + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
         return m.Success ? Regex.Unescape(m.Groups[1].Value) : "";
@@ -365,6 +365,50 @@ class Friend
 }
 
 class Game { public string Id, Name; }
+
+// A game found by searching. Roblox's search is public, so this needs no login.
+class Found
+{
+    public string Universe, Id, Name;
+    public long Players, Up, Down;
+    public Image Picture;
+
+    public static List<Found> Parse(string json)
+    {
+        var all = new List<Found>();
+        foreach (var part in Regex.Split(json, "\"contentGroupType\"\\s*:").Skip(1))
+        {
+            Func<string, string> number = key => { var m = Regex.Match(part, "\"" + key + "\"\\s*:\\s*(\\d{1,18})\\b"); return m.Success ? m.Groups[1].Value : null; };
+            var f = new Found { Universe = number("universeId"), Id = number("rootPlaceId"), Name = Regex.Replace(Friend.Text(part, "name") ?? "", @"\s+", " ").Trim() };
+            if (f.Universe == null || f.Id == null || f.Id == "0" || f.Name == "" || all.Any(k => k.Id == f.Id)) continue;
+            if (Regex.IsMatch(part, "\"isSponsored\"\\s*:\\s*true") || Friend.Text(part, "contentMaturity") == "restricted") continue; // no ads, and nothing meant for adults only
+            f.Players = long.Parse(number("playerCount") ?? "0"); f.Up = long.Parse(number("totalUpVotes") ?? "0"); f.Down = long.Parse(number("totalDownVotes") ?? "0");
+            all.Add(f);
+        }
+        return all;
+    }
+
+    public static List<Found> Search(string text)
+    {
+        using (var web = new WebClient { Encoding = System.Text.Encoding.UTF8 })
+            return Parse(web.DownloadString("https://apis.roblox.com/search-api/omni-search?searchQuery=" + Uri.EscapeDataString(text) + "&pageToken=&sessionId=" + Guid.NewGuid() + "&pageType=all"));
+    }
+
+    // Game icons by universe.
+    public static Dictionary<string, string> ParseIcons(string json)
+    {
+        var all = new Dictionary<string, string>();
+        foreach (var part in Regex.Split(json, "\"targetId\"\\s*:\\s*").Skip(1))
+        {
+            var url = Account.ParsePicture(part);
+            if (url != null) all[Regex.Match(part, @"^\d*").Value] = url;
+        }
+        return all;
+    }
+
+    static string Short(long n) { return n < 1000 ? n.ToString() : (n < 1000000 ? n / 1000.0 : n / 1000000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + (n < 1000000 ? "K" : "M"); }
+    public string Stats { get { return Short(Players) + " playing" + (Up + Down == 0 ? "" : ", " + Up * 100 / (Up + Down) + "% like it"); } }
+}
 
 class Recent
 {
@@ -1090,6 +1134,28 @@ class ModCard : RoundButton
     }
 }
 
+// One search result. Its buttons are ordinary controls on top.
+class FoundCard : Panel
+{
+    public Found Game;
+    public float S;
+    public FoundCard() { DoubleBuffered = true; BackColor = Ui.Panel; }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(Parent.BackColor);
+        Ui.Box(g, new RectangleF(0, 0, Width, Height), 14 * S, Ui.Panel, Ui.Line, S);
+        float side = Height - 16 * S;
+        using (var path = Ui.Round(new RectangleF(8 * S, 8 * S, side, side), 11 * S))
+            if (Game.Picture == null) using (var b = new SolidBrush(Ui.Line)) g.FillPath(b, path);
+            else using (var b = new TextureBrush(Game.Picture)) { b.TranslateTransform(8 * S, 8 * S); b.ScaleTransform(side / Game.Picture.Width, side / Game.Picture.Height); g.FillPath(b, path); }
+        int x = (int)(side + 18 * S), w = Width - x - (int)(80 * S);
+        var flags = TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+        TextRenderer.DrawText(g, Game.Name, Ui.Bold, new Rectangle(x, (int)(6 * S), w, (int)(44 * S)), Ui.Ink, Ui.Panel, flags | TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
+        TextRenderer.DrawText(g, Game.Stats, Ui.Small, new Rectangle(x, (int)(50 * S), w, (int)(18 * S)), Ui.Dim, Ui.Panel, flags);
+    }
+}
+
 // A picture to choose, with its name under it. The chosen one gets an accent outline.
 class PickTile : RoundButton
 {
@@ -1324,8 +1390,8 @@ class MainForm : Form
     Panel preview;
     bool settingHex;
     readonly List<GameCard> cards = new List<GameCard>();
-    Page side, foot, home, modsPage, shadersPage, cursorPage, look, friendsPage, account, page; // page is the one Put adds to
-    NavButton navHome, navMods, navShaders, navCursor, navLook, navFriends, navAccount;
+    Page side, foot, home, modsPage, shadersPage, cursorPage, look, friendsPage, account, searchPage, page; // page is the one Put adds to
+    NavButton navHome, navSearch, navMods, navShaders, navCursor, navLook, navFriends, navAccount;
     ListBox friendList;
     TextBox friendName;
     Label friendNote;
@@ -1485,11 +1551,12 @@ class MainForm : Form
         BackColor = Ui.Bg; ForeColor = Ui.Ink; Font = Ui.Body;
 
         // Docked parts are laid out last to first: side menu, status line, then the page in what is left.
-        home = NewPage(DockStyle.Fill); modsPage = NewPage(DockStyle.Fill); editPage = NewPage(DockStyle.Fill); shadersPage = NewPage(DockStyle.Fill); cursorPage = NewPage(DockStyle.Fill); look = NewPage(DockStyle.Fill); friendsPage = NewPage(DockStyle.Fill); account = NewPage(DockStyle.Fill);
+        home = NewPage(DockStyle.Fill); searchPage = NewPage(DockStyle.Fill); modsPage = NewPage(DockStyle.Fill); editPage = NewPage(DockStyle.Fill); shadersPage = NewPage(DockStyle.Fill); cursorPage = NewPage(DockStyle.Fill); look = NewPage(DockStyle.Fill); friendsPage = NewPage(DockStyle.Fill); account = NewPage(DockStyle.Fill);
         foot = NewPage(DockStyle.Bottom); foot.Height = P(48);
         side = NewPage(DockStyle.Left); side.Width = P(200); side.BackColor = Ui.Side;
         BuildSide();
         BuildHome();
+        BuildSearch();
         BuildMods();
         BuildShaders();
         BuildCursor();
@@ -1531,19 +1598,20 @@ class MainForm : Form
         Put(new Label { Text = "Cito Client", Font = Ui.Head }, 64, 18, 130, 24);
         Caption("Version 1.0", 66, 42, 120);
         navHome = Nav("Play", 86, () => ShowPage(home), (g, p) => g.DrawPolygon(p, new[] { new PointF(5, 3), new PointF(5, 17), new PointF(17, 10) }));
-        navMods = Nav("Mods", 132, () => ShowPage(modsPage), (g, p) =>
+        navSearch = Nav("Search", 132, () => ShowPage(searchPage), (g, p) => { g.DrawEllipse(p, 2, 2, 12, 12); g.DrawLine(p, 12.5f, 12.5f, 18, 18); });
+        navMods = Nav("Mods", 178, () => ShowPage(modsPage), (g, p) =>
         {
             g.DrawLine(p, 2, 6, 9, 6); g.DrawEllipse(p, 9, 3.5f, 5, 5); g.DrawLine(p, 14, 6, 18, 6);
             g.DrawLine(p, 2, 14, 5, 14); g.DrawEllipse(p, 5, 11.5f, 5, 5); g.DrawLine(p, 10, 14, 18, 14);
         });
-        navShaders = Nav("Shaders", 178, () => ShowPage(shadersPage), (g, p) =>
+        navShaders = Nav("Shaders", 224, () => ShowPage(shadersPage), (g, p) =>
         {
             g.DrawEllipse(p, 6, 6, 8, 8);
             for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; g.DrawLine(p, 10 + 7 * (float)Math.Cos(a), 10 + 7 * (float)Math.Sin(a), 10 + 9 * (float)Math.Cos(a), 10 + 9 * (float)Math.Sin(a)); }
         });
-        navCursor = Nav("Cursor", 224, () => ShowPage(cursorPage), (g, p) => g.DrawPolygon(p, new[] { new PointF(4, 2), new PointF(4, 17), new PointF(8, 13.5f), new PointF(15, 13.5f) }));
-        navLook = Nav("Look", 270, () => ShowPage(look), (g, p) => { g.DrawEllipse(p, 2, 2, 16, 16); g.FillPie(p.Brush, 5, 5, 10, 10, 90, 180); });
-        navFriends = Nav("Friends", 316, () => ShowPage(friendsPage), (g, p) => { g.DrawEllipse(p, 5, 2, 7, 7); g.DrawArc(p, 1, 12, 15, 12, 185, 170); g.DrawArc(p, 11, 2.5f, 6, 6, 280, 160); g.DrawArc(p, 9, 12, 10, 12, 290, 65); });
+        navCursor = Nav("Cursor", 270, () => ShowPage(cursorPage), (g, p) => g.DrawPolygon(p, new[] { new PointF(4, 2), new PointF(4, 17), new PointF(8, 13.5f), new PointF(15, 13.5f) }));
+        navLook = Nav("Look", 316, () => ShowPage(look), (g, p) => { g.DrawEllipse(p, 2, 2, 16, 16); g.FillPie(p.Brush, 5, 5, 10, 10, 90, 180); });
+        navFriends = Nav("Friends", 362, () => ShowPage(friendsPage), (g, p) => { g.DrawEllipse(p, 5, 2, 7, 7); g.DrawArc(p, 1, 12, 15, 12, 185, 170); g.DrawArc(p, 11, 2.5f, 6, 6, 280, 160); g.DrawArc(p, 9, 12, 10, 12, 290, 65); });
         navAccount = Nav("", 566, () => ShowAccount(true), (g, p) => { });
         avatar = new Avatar { Accent = () => accent };
         Put(avatar, 18, 572, 30, 30);
@@ -1567,12 +1635,117 @@ class MainForm : Form
         Put(list, 38, 278, 684, 160, 6);
         play = Btn("Play", Play); play.Font = Ui.Bold; Put(play, 32, 456, 180, 42);
         Put(Btn("Remove", RemoveGame), 222, 456, 110, 42);
+        Put(Btn("Search for games", () => ShowPage(searchPage)), 342, 456, 180, 42);
 
-        Caption("Add a game: link or place ID", 32, 510, 330);
+        Caption("Or add a link or place ID", 32, 510, 330);
         link = Box("Game link or place ID"); Put(link, 44, 539, 308, 20, 7);
         Caption("Name (optional)", 374, 510, 200);
         title = Box("Name"); Put(title, 386, 539, 208, 20, 7);
         Put(Btn("Add", AddGame), 616, 532, 112, 34);
+    }
+
+    // ---- Search ----
+    TextBox searchBox;
+    Button searchGo, searchMore;
+    Label searchNote;
+    List<Found> found = new List<Found>();
+    readonly List<FoundCard> foundCards = new List<FoundCard>();
+    const int PerPage = 10;
+    int foundFrom, searches; // searches: only the answer to the newest one counts
+
+    void BuildSearch()
+    {
+        page = searchPage;
+        Put(new Label { Text = "Search", Font = Ui.Title }, 28, 22, 400, 36);
+        searchBox = new TextBox { MaxLength = 50, AccessibleName = "Search Roblox games" };
+        searchBox.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; SearchGames(); } };
+        Style(searchBox); Put(searchBox, 44, 79, 552, 20, 7);
+        searchGo = Btn("Search", SearchGames); searchGo.Font = Ui.Bold; Put(searchGo, 616, 72, 112, 34);
+        searchNote = new Label { Text = "Type a game's name and press Enter.", ForeColor = Ui.Dim, TextAlign = ContentAlignment.MiddleCenter }; Put(searchNote, 32, 260, 696, 48);
+        searchMore = Btn("More games", () => { foundFrom = foundFrom + PerPage < found.Count ? foundFrom + PerPage : 0; ShowFound(); }); Put(searchMore, 588, 22, 140, 38);
+        searchMore.Visible = false;
+    }
+
+    void SearchGames()
+    {
+        string text = searchBox.Text.Trim();
+        if (text == "") return;
+        int mine = ++searches;
+        found = new List<Found>(); foundFrom = 0;
+        ShowFound();
+        searchNote.Text = "Searching...";
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            List<Found> got = null;
+            try { got = Found.Search(text); } catch (Exception ex) { Program.Log("Search: " + ex.Message); }
+            finished.Enqueue(() => { if (mine == searches) SearchDone(text, got); });
+        });
+    }
+
+    void SearchDone(string text, List<Found> got)
+    {
+        found = got ?? new List<Found>();
+        searchNote.Text = got == null ? "Couldn't reach Roblox. Check your internet and try again." : "Roblox found no games for " + text + ".";
+        ShowFound();
+    }
+
+    void ShowFound()
+    {
+        foreach (var c in foundCards) c.Dispose();
+        foundCards.Clear();
+        searchGo.BackColor = accent; searchGo.ForeColor = Ui.On(accent);
+        searchNote.Visible = found.Count == 0;
+        searchMore.Visible = found.Count > PerPage;
+        searchMore.Text = foundFrom + PerPage < found.Count ? "More games" : "Back to top";
+        var shown = found.Skip(foundFrom).Take(PerPage).ToList();
+        for (int i = 0; i < shown.Count; i++)
+        {
+            var f = shown[i];
+            var card = new FoundCard { Game = f, S = S };
+            page = searchPage;
+            Put(card, 32 + i % 2 * 354, 122 + i / 2 * 88, 342, 80);
+            page = null; // the next two go on the card
+            var go = Btn("Play", () => Play(new Game { Id = f.Id, Name = f.Name }));
+            go.Font = Ui.Bold; go.BackColor = accent; go.ForeColor = Ui.On(accent); go.AccessibleName = "Play " + f.Name;
+            go.SetBounds(P(266), P(9), P(68), P(29));
+            var add = Btn("", () => { });
+            add.SetBounds(P(266), P(43), P(68), P(29));
+            add.Font = Ui.Small;
+            Action mark = () => { bool have = games.Any(k => k.Id == f.Id); add.Text = have ? "Added" : "Add"; add.ForeColor = have ? Ui.Dim : Ui.Ink; add.AccessibleName = (have ? "Remove " : "Add ") + f.Name; };
+            add.Click += (s, e) =>
+            {
+                int at = games.FindIndex(k => k.Id == f.Id);
+                if (at < 0) { KeepGame(new Game { Id = f.Id, Name = f.Name }); Say("Added " + f.Name + " to Your games on the Play page."); }
+                else { games.RemoveAt(at); FillList(at); Save(); Say("Removed " + f.Name + " from Your games."); }
+                mark();
+            };
+            mark();
+            card.Controls.Add(go); card.Controls.Add(add);
+            foundCards.Add(card);
+        }
+        GetIcons(shown.Where(f => f.Picture == null).ToList());
+    }
+
+    void GetIcons(List<Found> which)
+    {
+        if (which.Count == 0) return;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                using (var web = new WebClient())
+                {
+                    var urls = Found.ParseIcons(web.DownloadString("https://thumbnails.roblox.com/v1/games/icons?universeIds=" + string.Join(",", which.Select(f => f.Universe)) + "&size=150x150&format=Png&isCircular=false"));
+                    foreach (var f in which.Where(k => urls.ContainsKey(k.Universe)))
+                    {
+                        var game = f;
+                        var png = web.DownloadData(urls[f.Universe]);
+                        finished.Enqueue(() => { game.Picture = new Bitmap(new MemoryStream(png)); foreach (var c in foundCards.Where(k => k.Game == game)) c.Invalidate(); });
+                    }
+                }
+            }
+            catch (Exception ex) { Program.Log("Game icons: " + ex.Message); } // the results still work without pictures
+        });
     }
 
     void BuildMods()
@@ -2033,11 +2206,12 @@ class MainForm : Form
     {
         if (editPage.Visible && p != editPage) Save();
         if (look.Visible && p != look) Save(); // the color, size and crosshair apply as you change them
-        foreach (var k in new[] { home, modsPage, editPage, shadersPage, cursorPage, look, friendsPage, account }) k.Visible = k == p;
+        foreach (var k in new[] { home, searchPage, modsPage, editPage, shadersPage, cursorPage, look, friendsPage, account }) k.Visible = k == p;
         side.Visible = foot.Visible = p != account;
-        navHome.Selected = p == home; navMods.Selected = p == modsPage || p == editPage; navShaders.Selected = p == shadersPage; navCursor.Selected = p == cursorPage; navLook.Selected = p == look; navFriends.Selected = p == friendsPage;
+        navHome.Selected = p == home; navSearch.Selected = p == searchPage; navMods.Selected = p == modsPage || p == editPage; navShaders.Selected = p == shadersPage; navCursor.Selected = p == cursorPage; navLook.Selected = p == look; navFriends.Selected = p == friendsPage;
         side.Invalidate(true);
         if (p == home) { FillRecent(); list.Select(); }
+        if (p == searchPage) { ShowFound(); searchBox.Select(); }
         if (status != null) Say(HomeText);
     }
 
@@ -2219,10 +2393,15 @@ class MainForm : Form
     {
         var g = Store.ParseGame(link.Text, title.Text);
         if (g == null) { Say("That doesn't have a place ID in it. Open the game on roblox.com and copy the link from the address bar."); link.Focus(); return; }
+        KeepGame(g);
+        link.Text = title.Text = "";
+    }
+
+    void KeepGame(Game g)
+    {
         int at = games.FindIndex(k => k.Id == g.Id);
         if (at >= 0) { games[at] = g; Say("Updated " + g.Name + "."); }
         else { at = games.Count; games.Add(g); Say("Added " + g.Name + "."); }
-        link.Text = title.Text = "";
         FillList(at);
         Save();
     }

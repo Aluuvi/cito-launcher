@@ -9,7 +9,7 @@ A free launcher and mod overlay for Roblox on Windows: keystrokes, CPS, crosshai
 
 ## What it touches
 
-It never opens the Roblox process, files or logs, never sends clicks or keys to the game, and never asks for a login. Mods are normal see-through windows on top of the game. It goes online for public Roblox names, avatars and thumbnails, and for a ping if you turn that mod on.
+It never opens the Roblox process, files or logs, never sends clicks or keys to the game, and never asks for a login. Mods are normal see-through windows on top of the game. It goes online for public Roblox info (game search, names, avatars and thumbnails), and for a ping if you turn that mod on.
 
 Settings are saved in `%AppData%\CitoClient`. Screenshots go in `Pictures\Cito`.
 

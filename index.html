@@ -90,7 +90,7 @@ code{font:15px/1.6 Consolas,ui-monospace,monospace;overflow-wrap:anywhere}#hash{
 <div><h3>What the code does and doesn't do</h3><ul class="plain">
 <li>It never opens Roblox's process, files or logs, and never sends keys or clicks to the game.</li>
 <li>It never asks for your Roblox password. Only a username, if you want your avatar.</li>
-<li>It goes online for public Roblox names, avatars and thumbnails, and for the ping mod.</li>
+<li>It goes online for public Roblox info (game search, names, avatars and thumbnails) and for the ping mod.</li>
 <li>It reads the keys it shows while Roblox is open. It never saves them.</li>
 <li>Your settings stay on your PC.</li></ul>
 <p style="margin-top:20px"><a class="code" href="CitoClient.cs">Read all the code</a>. It's one file, under the MIT license. You can also build it yourself: put <a href="CitoClient.cs" download>the code</a>, <a href="cito.ico" download>the icon</a> and <a href="build.bat" download>build.bat</a> in one folder and open build.bat. Your copy will have a different fingerprint, because a different compiler made it.</p></div>
@@ -117,7 +117,7 @@ footer{padding:34px max(5vw,16px)}footer .in{display:flex;flex-wrap:wrap;gap:16p
 <script>
 {
 const $=i=>document.getElementById(i);
-$('list').innerHTML=[['Keystrokes','WASD, space and mouse buttons in five styles.'],['CPS counter and record','Clicks per second, your best ever and a live graph.'],['Crosshair','Plus, dot or circle in the middle of the game.'],['Now playing','Your song on screen. Skip or pause with F6 to F8.'],['Playtime','Hours per day and per game, with a weekly chart.'],['Screenshot key','One key saves a picture of your game.'],['Shaders','Six color looks with light and shade, three strengths.'],['Custom cursor','Pick one or upload yours, for normal and shift lock.'],['Profiles','Save up to four setups and swap between them.'],['Sticky note','Codes, quests, anything you need to remember.'],['Clock and timer','The time, and how long you have been in the game.'],['FPS, ping, PC and battery','Small counters for how things are running.']].map(m=>`<li><h3>${m[0]}</h3><p>${m[1]}</p></li>`).join('');
+$('list').innerHTML=[['Game search','Find any Roblox game, then play it or save it.'],['Keystrokes','WASD, space and mouse buttons in five styles.'],['CPS counter and record','Clicks per second, your best ever and a live graph.'],['Crosshair','Plus, dot or circle in the middle of the game.'],['Now playing','Your song on screen. Skip or pause with F6 to F8.'],['Playtime','Hours per day and per game, with a weekly chart.'],['Screenshot key','One key saves a picture of your game.'],['Shaders','Six color looks with light and shade, three strengths.'],['Custom cursor','Pick one or upload yours, for normal and shift lock.'],['Profiles','Save up to four setups and swap between them.'],['Sticky note, clock and timer','Codes to remember, the time and how long you have played.'],['FPS, ping, PC and battery','Small counters for how things are running.']].map(m=>`<li><h3>${m[0]}</h3><p>${m[1]}</p></li>`).join('');
 
 // On GitHub Pages, "code" links go to the project itself.
 const host=location.hostname.match(/^([\w-]+)\.github\.io$/i);
