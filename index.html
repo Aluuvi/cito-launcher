@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Cito Client</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A free, open source launcher and mod overlay for Roblox on Windows. Keystrokes, CPS, crosshair, now playing, shaders and more.">
+<link rel="icon" href="cito.ico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--mango:#ffb627;--ink:#16181e;--sky:#8cc8f2;--paper:#fff8ea}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--mango);color:var(--ink);font:17px/1.55 Rubik,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;margin:0}h2{font-size:clamp(30px,4.4vw,46px)}h3{margin:0;font-size:18px;font-weight:700}
+p{margin:0;max-width:62ch}a{color:inherit;text-underline-offset:3px}img{display:block;max-width:100%;height:auto}
+.band{padding:clamp(44px,6vw,84px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 26px;border-radius:16px;font-weight:700;text-decoration:none;border:2px solid var(--ink)}
+.dark{background:var(--ink);color:#fff}.btn:hover{transform:translateY(-2px)}:focus-visible{outline:3px solid #0b62c4;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+
+<style>
+header{padding:20px max(5vw,16px)}header .in{display:flex;align-items:center;gap:12px 26px;flex-wrap:wrap}
+.name{display:flex;gap:10px;align-items:center;font-weight:800;font-size:20px;margin-right:auto}.name svg{width:38px}
+nav{display:flex;gap:4px 22px;flex-wrap:wrap}nav a{font-weight:500;text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
+.hero{padding:clamp(16px,3vw,40px) max(5vw,16px) 0}
+.hero h1{font-size:clamp(42px,7vw,76px)}.hero p{font-size:19px;margin-top:14px}
+.top{display:flex;gap:22px 48px;align-items:end;justify-content:space-between;flex-wrap:wrap}.go{display:flex;gap:10px;flex-wrap:wrap}
+.fine{font-size:14px;margin-top:12px!important}
+.scene{position:relative;margin-top:clamp(24px,3vw,40px);height:clamp(400px,46vw,560px);background:var(--sky);overflow:hidden;border-radius:26px 26px 0 0;user-select:none;touch-action:manipulation}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.keys{position:absolute;left:26px;top:26px;width:222px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.keys b,.pill{background:#16181eb8;color:#fff;border-radius:16px;display:grid;place-items:center;font-weight:700;transition:transform .08s,background .08s}
+.keys b{height:64px;font-size:21px;grid-column:span 2;cursor:pointer}.keys b:first-child{grid-column:3/5}.keys b:nth-child(2){grid-column:1/3}.keys .half{grid-column:span 3;font-size:16px;height:58px}.keys .full{grid-column:1/-1;font-size:16px;height:52px}
+.keys b.on{background:var(--mango);color:var(--ink);transform:scale(.93)}.keys .pill{grid-column:1/-1;height:42px}
+.song{position:absolute;right:26px;top:26px;background:#16181eb8;color:#fff;border-radius:18px;padding:12px 18px 14px 14px;display:flex;gap:12px;align-items:center;width:270px;line-height:1.3;font-size:14px}
+.song i{flex:none;width:42px;height:42px;border-radius:50%;background:var(--mango);display:grid;place-items:center}.song b{display:block;font-size:16px}.song u{display:block;height:4px;border-radius:2px;margin-top:7px;background:linear-gradient(90deg,var(--mango) 38%,#fff6 38%)}.song div{flex:1}
+.hint{position:absolute;right:26px;bottom:20px;background:var(--ink);color:#fff;border-radius:12px;padding:8px 14px;font-size:14px}
+@media(max-width:640px){.song{display:none}.keys{left:16px;top:16px;width:200px}.hint{right:16px;left:16px;text-align:center}.go,.go a{width:100%}}
+</style>
+<header><div class="in">
+<div class="name"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="1" y="1" width="98" height="98" rx="26" fill="#16181e"/><path d="M69.4 71.6A29 29 0 1 1 69.4 28.4" fill="none" stroke="#ffb627" stroke-width="12" stroke-linecap="round"/><path d="M44 39v22l19-11z" fill="#ffb627" stroke="#ffb627" stroke-width="6" stroke-linejoin="round"/></svg>Cito Client</div>
+<nav><a href="#mods">Mods</a><a href="#check">Is it safe?</a><a href="#install">Install</a><a class="code" href="CitoClient.cs">Code</a></nav>
+</div></header>
+<main>
+<section class="hero"><div class="in">
+<div class="top"><div><h1>Mods on top of Roblox</h1><p>Cito Client is a free launcher with keystrokes, CPS, shaders, custom cursors and more. All the code is open.</p></div>
+<div><div class="go"><a class="btn dark" href="CitoClient.exe" download>Download for Windows</a><a class="btn code" href="CitoClient.cs">View the code</a></div>
+<p class="fine">Version 1.0<span class="size"></span>. Windows 10 or 11. No installer.</p></div></div>
+<div class="scene" id="scene">
+<svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="905" cy="150" r="62" fill="#fff3cf"/>
+<g fill="#fff" opacity=".85"><path d="M420 120h150v28h40v30H380v-30h40z"/><path d="M690 66h110v22h36v24H662V88h28z"/></g>
+<path d="M0 400V330h140v-60h120v40h130v-90h150v70h120v50h170v-80h130v50h240v90z" fill="#6fb2df"/>
+<path d="M0 380h1200v180H0z" fill="#58b368"/><path d="M0 380h1200v22H0z" fill="#79cd83"/><path d="M0 470h1200v90H0z" fill="#3f9552"/>
+<path d="M430 380l-120 180h460L610 380z" fill="#d9c08c"/><path d="M430 380h34L390 560h-80z" fill="#c4a970"/>
+<g><path d="M880 420h40v-110h-40z" fill="#8a5a38"/><path d="M905 420h15V310h-15z" fill="#6f4529"/><path d="M810 320h180v-70h-40v-60H850v60h-40z" fill="#2f8a4b"/><path d="M925 190h25v60h40v70h-65z" fill="#236f3a"/><path d="M850 190h100v12H850zM810 250h40v12h-40z" fill="#4fb16a"/></g>
+<g><path d="M1060 500h34v-86h-34z" fill="#8a5a38"/><path d="M1000 424h150v-60h-32v-50h-86v50h-32z" fill="#2f8a4b"/><path d="M1096 314h22v50h32v60h-54z" fill="#236f3a"/></g>
+<ellipse cx="575" cy="506" rx="86" ry="13" fill="#0003"/>
+<g><path d="M532 430h38v72h-38zM578 430h38v72h-38z" fill="#2b3a67"/><path d="M596 430h20v72h-20z" fill="#1f2b4f"/><path d="M530 340h88v94h-88z" fill="#f2f4f8"/><path d="M594 340h24v94h-24z" fill="#cfd6e4"/><path d="M490 340h38v88h-38zM620 340h38v88h-38z" fill="#e9a76f"/><path d="M490 340h38v36h-38zM620 340h38v36h-38z" fill="#f2f4f8"/><path d="M541 268h66v66h-66z" fill="#e9a76f"/><path d="M588 268h19v66h-19z" fill="#d08f58"/><path d="M534 254h80v30h-80z" fill="#ff6b4a"/><path d="M592 254h22v30h-22z" fill="#d94f31"/></g>
+<g stroke="#16181e" stroke-width="7" stroke-linecap="round"><path d="M700 292v14M700 326v14M676 316h14M710 316h14"/></g><g stroke="#ffb627" stroke-width="3.5" stroke-linecap="round"><path d="M700 292v14M700 326v14M676 316h14M710 316h14"/></g>
+</svg>
+<div class="keys" id="keys" aria-label="Keystrokes mod demo"><b data-k="w">W</b><b data-k="a">A</b><b data-k="s">S</b><b data-k="d">D</b><b class="half" data-k="l">LMB</b><b class="half" data-k="r">RMB</b><b class="full" data-k=" ">SPACE</b><span class="pill" id="cps">0 | 0 CPS</span></div>
+<div class="song"><i><svg width="16" height="18" aria-hidden="true"><path d="M1 0h5v18H1zM10 0h5v18h-5z" fill="#16181e"/></svg></i><div><b>Your song</b>Shows while music plays<u></u></div></div>
+<div class="hint">Try it: press W A S D, or click fast</div>
+</div></div></section>
+
+<style>
+#mods{background:var(--paper)}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:22px 34px;margin-top:34px;padding:0;list-style:none}
+.list li{border-top:3px solid var(--ink);padding-top:12px}.list p{font-size:16px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:46px}.shots figure{margin:0}.shots img{border-radius:16px}.shots figcaption{margin-top:10px;font-size:15px}@media(max-width:760px){.shots{grid-template-columns:1fr}}
+</style>
+<section class="band" id="mods"><div class="in"><h2>Turn on what you want</h2><ul class="list" id="list"></ul>
+<div class="shots"><figure><img src="mods.png" width="1440" height="936" alt="The Mods page, with a card and an on/off switch for each mod" loading="lazy"><figcaption>Switch mods on and off, and save setups as profiles.</figcaption></figure>
+<figure><img src="color.png" width="1440" height="936" alt="The Keystrokes editor with its color picker open next to a live preview" loading="lazy"><figcaption>Give each mod its own color, size and style.</figcaption></figure></div></div></section>
+
+<style>
+#check{background:var(--ink);color:#fff}#check .btn{border-color:var(--mango);background:var(--mango);color:var(--ink)}
+.cols{display:grid;grid-template-columns:1.1fr 1fr;gap:40px 60px;margin-top:34px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.cols h3{font-size:21px;margin-bottom:8px}.cols p+p{margin-top:12px}
+code{font:15px/1.6 Consolas,ui-monospace,monospace;overflow-wrap:anywhere}#hash{display:block;background:#252934;border-radius:14px;padding:16px 18px;margin:16px 0;color:#ffd98a}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}#copy{font-family:inherit;font-size:17px;background:none!important;color:#fff!important;cursor:pointer}
+.plain{padding-left:20px;margin:0}.plain li{margin-bottom:10px}
+</style>
+<section class="band" id="check"><div class="in"><h2>Don't trust it, check it</h2><div class="cols">
+<div><h3>VirusTotal scan</h3><p>VirusTotal runs a file through dozens of virus scanners. This is the fingerprint (SHA-256) of the download on this page. The button opens the report for that exact file.</p>
+<code id="hash" aria-live="polite">Working it out...</code>
+<div class="row"><a class="btn" id="vt" href="https://www.virustotal.com/gui/home/upload">Open the VirusTotal report</a><button class="btn" id="copy" type="button">Copy fingerprint</button></div>
+<p>If it says "Item not found", nobody has scanned this version yet. Drop the file on VirusTotal to scan it yourself.</p>
+<p>Small new apps sometimes get a false alarm from a scanner or two. Read what they say and decide for yourself.</p></div>
+<div><h3>What the code does and doesn't do</h3><ul class="plain">
+<li>It never opens Roblox's process, files or logs, and never sends keys or clicks to the game.</li>
+<li>It never asks for your Roblox password. Only a username, if you want your avatar.</li>
+<li>It goes online for public Roblox names, avatars and thumbnails, and for the ping mod.</li>
+<li>It reads the keys it shows while Roblox is open. It never saves them.</li>
+<li>Your settings stay on your PC.</li></ul>
+<p style="margin-top:20px"><a class="code" href="CitoClient.cs">Read all the code</a>. It's one file, under the MIT license. You can also build it yourself: put <a href="CitoClient.cs" download>the code</a>, <a href="cito.ico" download>the icon</a> and <a href="build.bat" download>build.bat</a> in one folder and open build.bat. Your copy will have a different fingerprint, because a different compiler made it.</p></div>
+</div></div></section>
+
+<style>
+#install{background:var(--sky)}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:18px;margin:34px 0 0;padding:0;list-style:none}
+.steps li{background:#fff;border-radius:20px;padding:22px 24px}.steps h3{margin-bottom:6px}
+.faq{margin-top:46px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:26px 48px}.faq h3{margin-bottom:4px}
+footer{padding:34px max(5vw,16px)}footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center;justify-content:space-between}footer p{font-size:15px}
+</style>
+<section class="band" id="install"><div class="in"><h2>Playing in a minute</h2><ol class="steps">
+<li><h3>Download it</h3><p>Save CitoClient.exe anywhere. There's nothing to install.</p></li>
+<li><h3>Open it</h3><p>Windows may say it protected your PC, because the app is new and not signed. If you've checked it and want to run it, click More info, then Run anyway.</p></li>
+<li><h3>Tap Right Shift</h3><p>In Roblox, that opens and closes the menu. Keep Cito running while you play.</p></li></ol>
+<div class="faq">
+<div><h3>Can I get banned for it?</h3><p>It's built to stay inside Roblox's rules for outside apps from December 2026. Roblox hasn't approved it though, so nobody can promise that.</p></div>
+<div><h3>Why does the FPS mod ask for admin?</h3><p>Windows only shares frame counts with apps running as administrator. Everything else works without it.</p></div>
+<div><h3>My mods disappeared</h3><p>They hide on the Roblox home screen and while chat is open. In a game, close chat with the button at the top left and they come back.</p></div>
+<div><h3>How do I remove it?</h3><p>Delete CitoClient.exe. Your settings are in the CitoClient folder inside %AppData%.</p></div></div></div></section>
+</main>
+<footer><div class="in"><p>Cito Client is free and open source. It isn't made by, approved by or connected to Roblox.</p><a class="btn dark" href="CitoClient.exe" download>Download for Windows</a></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+$('list').innerHTML=[['Keystrokes','WASD, space and mouse buttons in five styles.'],['CPS counter and record','Clicks per second, your best ever and a live graph.'],['Crosshair','Plus, dot or circle in the middle of the game.'],['Now playing','Your song on screen. Skip or pause with F6 to F8.'],['Playtime','Hours per day and per game, with a weekly chart.'],['Screenshot key','One key saves a picture of your game.'],['Shaders','Six color looks with light and shade, three strengths.'],['Custom cursor','Pick one or upload yours, for normal and shift lock.'],['Profiles','Save up to four setups and swap between them.'],['Sticky note','Codes, quests, anything you need to remember.'],['Clock and timer','The time, and how long you have been in the game.'],['FPS, ping, PC and battery','Small counters for how things are running.']].map(m=>`<li><h3>${m[0]}</h3><p>${m[1]}</p></li>`).join('');
+
+// On GitHub Pages, "code" links go to the project itself.
+const host=location.hostname.match(/^([\w-]+)\.github\.io$/i);
+if(host){const repo=location.pathname.split('/')[1]||location.hostname;document.querySelectorAll('a.code').forEach(a=>a.href=`https://github.com/${host[1]}/${repo}`)}
+
+// The fingerprint comes from the real download, so it can't go out of date.
+(async()=>{try{
+const r=await fetch('CitoClient.exe');if(!r.ok)throw 0;
+const d=await r.arrayBuffer(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',d))].map(b=>b.toString(16).padStart(2,'0')).join('');
+$('hash').textContent=h;$('vt').href='https://www.virustotal.com/gui/file/'+h;
+document.querySelector('.size').textContent=', '+Math.round(d.byteLength/1024)+' KB';
+}catch{$('hash').textContent="Couldn't read the download from here. Upload the file to VirusTotal to check it.";$('vt').textContent='Go to VirusTotal';$('copy').hidden=true}})();
+$('copy').onclick=async e=>{try{await navigator.clipboard.writeText($('hash').textContent);e.target.textContent='Copied'}catch{e.target.textContent='Select it and copy'}};
+
+// The keystrokes demo.
+const key=k=>document.querySelector(`#keys [data-k="${k}"]`),clicks={l:[],r:[]};
+let held='';const set=(k,on)=>key(k)?.classList.toggle('on',on);
+addEventListener('keydown',e=>{if(e.key!==' '&&!e.ctrlKey&&!e.metaKey)set(e.key.toLowerCase(),true)});
+addEventListener('keyup',e=>set(e.key.toLowerCase(),false));
+addEventListener('blur',()=>document.querySelectorAll('#keys .on').forEach(b=>b.classList.remove('on')));
+$('scene').addEventListener('pointerdown',e=>{const k=e.target.dataset.k;if(k&&k!=='l'&&k!=='r'){held=k;set(k,true);return}const b=e.button===2||k==='r'?'r':'l';clicks[b].push(Date.now());set(b,true);count()});
+const letGo=()=>{['l','r',held].forEach(k=>k&&set(k,false));held=''};addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
+$('scene').addEventListener('contextmenu',e=>e.preventDefault());
+const count=()=>{for(const b of['l','r'])clicks[b]=clicks[b].filter(t=>Date.now()-t<1000);$('cps').textContent=clicks.l.length+' | '+clicks.r.length+' CPS'};
+setInterval(count,200);
+}
+</script>
+</body></html>
